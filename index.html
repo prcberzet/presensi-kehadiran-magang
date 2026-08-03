@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Presensi Magang — Barbershop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E1820;
+    --steel:#18262F;
+    --steel-2:#22343F;
+    --chrome:#C8D3DA;
+    --chrome-dim:#7E8F9B;
+    --red:#D23B32;
+    --blue:#2F6FA6;
+    --cream:#EFE6D6;
+    --line:rgba(200,211,218,.14);
+    --pad:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--ink);
+    color:var(--chrome);
+    font-family:"Barlow",system-ui,sans-serif;
+    font-size:16px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding-left:14px;
+  }
+  /* barber pole rail — the signature */
+  .pole{
+    position:fixed;left:0;top:0;bottom:0;width:14px;z-index:50;
+    background:repeating-linear-gradient(-45deg,
+      var(--red) 0 10px,#F4F1EA 10px 20px,var(--blue) 20px 30px,#F4F1EA 30px 40px);
+    background-size:100% 56px;
+    animation:spin 3.6s linear infinite;
+    box-shadow:inset -3px 0 6px rgba(0,0,0,.45);
+  }
+  @keyframes spin{to{background-position:0 56px}}
+  @media (prefers-reduced-motion:reduce){.pole{animation:none}}
+
+  .wrap{max-width:560px;margin:0 auto;padding:22px var(--pad) 60px}
+
+  header .eyebrow{
+    font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--chrome-dim);
+  }
+  header h1{
+    font-family:"Big Shoulders Display",sans-serif;font-weight:900;
+    font-size:clamp(40px,13vw,62px);line-height:.86;letter-spacing:.01em;
+    margin:6px 0 10px;color:#F4F1EA;text-transform:uppercase;
+  }
+  header h1 span{color:var(--red)}
+  .meta{
+    display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--chrome-dim);
+    border-top:1px solid var(--line);padding-top:10px;
+  }
+  .meta b{color:var(--chrome);font-weight:600}
+
+  .panel{
+    background:var(--steel);border:1px solid var(--line);border-radius:4px;
+    padding:16px;margin-top:16px;
+  }
+  .label{
+    font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--chrome-dim);margin-bottom:10px;display:block;
+  }
+
+  /* live clock + gps */
+  .strip{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-top:16px}
+  .strip div{background:var(--steel);padding:12px 14px}
+  .strip .k{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--chrome-dim)}
+  .strip .v{font-family:"IBM Plex Mono",monospace;font-size:15px;color:#F4F1EA;margin-top:4px;word-break:break-word}
+  .strip .v.warn{color:#E8A33D;font-size:13px}
+
+  /* choice buttons */
+  .choices{display:grid;gap:8px}
+  .choices.two{grid-template-columns:1fr 1fr}
+  .choice{
+    appearance:none;background:var(--steel-2);color:var(--chrome);
+    border:1px solid var(--line);border-radius:3px;padding:13px 12px;
+    font-family:"Barlow",sans-serif;font-size:15px;font-weight:600;cursor:pointer;
+    text-align:left;transition:border-color .15s,background .15s,color .15s;
+  }
+  .choice:hover{border-color:var(--chrome-dim)}
+  .choice[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+  .choice small{display:block;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.75;font-weight:400;margin-top:2px}
+
+  /* camera */
+  .stage{position:relative;background:#000;border:1px solid var(--line);border-radius:4px;overflow:hidden;aspect-ratio:3/4}
+  .stage video,.stage img{width:100%;height:100%;object-fit:cover;display:block}
+  .stage .hint{
+    position:absolute;inset:auto 0 0 0;padding:10px 12px;
+    font-family:"IBM Plex Mono",monospace;font-size:11px;color:#E9EEF1;
+    background:linear-gradient(transparent,rgba(0,0,0,.75));
+  }
+  .stage .off{
+    position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:10px;
+    padding:24px;color:var(--chrome-dim);font-size:14px;
+  }
+
+  textarea{
+    width:100%;background:var(--steel-2);border:1px solid var(--line);border-radius:3px;
+    color:var(--chrome);font-family:"Barlow",sans-serif;font-size:15px;padding:11px;resize:vertical;min-height:64px;
+  }
+  textarea:focus,.choice:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+  .btn{
+    width:100%;appearance:none;border:none;border-radius:3px;cursor:pointer;
+    font-family:"Big Shoulders Display",sans-serif;font-weight:700;text-transform:uppercase;
+    letter-spacing:.06em;font-size:22px;padding:14px;margin-top:10px;
+  }
+  .btn-primary{background:var(--red);color:#fff}
+  .btn-primary:disabled{background:var(--steel-2);color:var(--chrome-dim);cursor:not-allowed}
+  .btn-ghost{background:transparent;color:var(--chrome);border:1px solid var(--line)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row .btn{margin-top:0}
+
+  .note{font-size:13px;color:var(--chrome-dim);margin-top:10px}
+  .alert{border-left:3px solid var(--red);background:rgba(210,59,50,.1);padding:10px 12px;font-size:14px;margin-top:12px;border-radius:0 3px 3px 0}
+  .alert.ok{border-color:#4E9A61;background:rgba(78,154,97,.12)}
+
+  /* ticket stubs */
+  h2.sec{font-family:"Big Shoulders Display",sans-serif;font-size:26px;text-transform:uppercase;letter-spacing:.04em;color:#F4F1EA;margin:34px 0 12px;font-weight:700}
+  .ticket{
+    background:var(--cream);color:#1A1410;border-radius:3px;padding:14px;margin-bottom:10px;
+    font-family:"IBM Plex Mono",monospace;font-size:12px;position:relative;
+  }
+  .ticket .name{font-family:"Big Shoulders Display",sans-serif;font-size:26px;font-weight:700;text-transform:uppercase;line-height:1}
+  .ticket .cut{border-top:1px dashed rgba(26,20,16,.35);margin:10px 0}
+  .ticket .k{color:#6B5D4E}
+  .ticket .badge{position:absolute;top:14px;right:14px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:2px;background:#1A1410;color:var(--cream)}
+  .ticket .badge.pending{background:#B5651D}
+  .ticket .resend{margin-top:8px;background:#1A1410;color:var(--cream);border:none;border-radius:2px;padding:7px 10px;font-family:"IBM Plex Mono",monospace;font-size:11px;cursor:pointer}
+  .empty{border:1px dashed var(--line);border-radius:4px;padding:20px;text-align:center;color:var(--chrome-dim);font-size:14px}
+
+  footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--chrome-dim);letter-spacing:.06em}
+  canvas{display:none}
+</style>
+</head>
+<body>
+<div class="pole" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Program Pemagangan</p>
+    <h1>Presensi<br><span>Mencukur</span></h1>
+    <div class="meta">
+      <span><b id="mProgram">—</b></span>
+      <span>Mentor: <b id="mMentor">—</b></span>
+      <span>Peserta: <b id="mJumlah">—</b></span>
+      <span>Durasi: <b id="mPeriode">—</b></span>
+    </div>
+  </header>
+
+  <div class="strip">
+    <div>
+      <div class="k">Waktu (WIB)</div>
+      <div class="v" id="clock">—</div>
+    </div>
+    <div>
+      <div class="k">Lokasi</div>
+      <div class="v warn" id="geo">Mencari sinyal…</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <span class="label">1 · Peserta</span>
+    <div class="choices" id="peserta"></div>
+  </div>
+
+  <div class="panel">
+    <span class="label">2 · Sesi</span>
+    <div class="choices two" id="sesi">
+      <button class="choice" data-val="Masuk" aria-pressed="false">Masuk<small>Datang</small></button>
+      <button class="choice" data-val="Pulang" aria-pressed="false">Pulang<small>Selesai</small></button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <span class="label">3 · Foto peserta</span>
+    <div class="stage">
+      <video id="cam" playsinline muted autoplay></video>
+      <img id="shot" alt="Hasil foto presensi" hidden>
+      <div class="off" id="camOff">
+        <div>Kamera belum aktif.</div>
+        <div style="font-size:13px">Ketuk tombol di bawah, lalu izinkan akses kamera.</div>
+      </div>
+      <div class="hint" id="camHint" hidden>Tanggal, jam, dan koordinat dicetak otomatis pada foto.</div>
+    </div>
+    <button class="btn btn-ghost" id="btnCam">Nyalakan kamera</button>
+    <div class="row" id="shotRow" hidden style="margin-top:10px">
+      <button class="btn btn-ghost" id="btnRetake">Ulangi foto</button>
+      <button class="btn btn-ghost" id="btnShoot2">Ambil lagi</button>
+    </div>
+    <button class="btn btn-primary" id="btnShoot" hidden>Ambil foto</button>
+  </div>
+
+  <div class="panel">
+    <span class="label">4 · Catatan mentor <span style="text-transform:none;letter-spacing:0">(opsional)</span></span>
+    <textarea id="catatan" placeholder="Contoh: praktik fade & cukur jenggot, hadir tepat waktu."></textarea>
+  </div>
+
+  <button class="btn btn-primary" id="btnKirim" disabled>Kirim presensi</button>
+  <div id="feedback"></div>
+  <p class="note">Data tersimpan ke Spreadsheet dan foto naik ke Google Drive lewat Apps Script. Riwayat di bawah hanya untuk sesi ini — tutup halaman, daftarnya kosong lagi.</p>
+
+  <h2 class="sec">Presensi terkirim</h2>
+  <div id="riwayat"><div class="empty">Belum ada presensi hari ini.</div></div>
+
+  <footer id="foot">Presensi Magang · Barbershop</footer>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+/* ============================================================
+   ISI BAGIAN INI SEBELUM DIPAKAI
+   ============================================================ */
+const CONFIG = {
+  // URL Web App dari Google Apps Script (akhiran /exec)
+  ENDPOINT: "GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT",
+  PROGRAM : "Pelatihan Mencukur — Angkatan 1",
+  MENTOR  : "Nama Mentor",
+  PERIODE : "2 pekan",
+  LOKASI  : "Nama Barbershop",
+  PESERTA : ["Nama Peserta 1", "Nama Peserta 2"]
+};
+/* ============================================================ */
+
+const $ = (id) => document.getElementById(id);
+const state = { nama:null, sesi:null, foto:null, lat:null, lng:null, acc:null };
+
+/* ---- header meta ---- */
+$("mProgram").textContent = CONFIG.PROGRAM;
+$("mMentor").textContent  = CONFIG.MENTOR;
+$("mPeriode").textContent = CONFIG.PERIODE;
+$("mJumlah").textContent  = CONFIG.PESERTA.length + " orang";
+$("foot").textContent     = CONFIG.LOKASI + " · " + CONFIG.PROGRAM;
+
+/* ---- jam berjalan (WIB) ---- */
+const fmtTanggal = new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long",day:"2-digit",month:"long",year:"numeric"});
+const fmtJam     = new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+function tick(){
+  const n = new Date();
+  $("clock").innerHTML = fmtJam.format(n) + '<div style="font-size:11px;color:var(--chrome-dim);margin-top:2px">' + fmtTanggal.format(n) + '</div>';
+}
+tick(); setInterval(tick,1000);
+
+/* ---- lokasi ---- */
+function watchGeo(){
+  if(!navigator.geolocation){ $("geo").textContent = "Perangkat tidak mendukung GPS"; return; }
+  navigator.geolocation.watchPosition(p=>{
+    state.lat = p.coords.latitude; state.lng = p.coords.longitude; state.acc = Math.round(p.coords.accuracy);
+    $("geo").classList.remove("warn");
+    $("geo").innerHTML = state.lat.toFixed(5) + ", " + state.lng.toFixed(5) +
+      '<div style="font-size:11px;color:var(--chrome-dim);margin-top:2px">Akurasi ±' + state.acc + ' m</div>';
+  }, err=>{
+    $("geo").classList.add("warn");
+    $("geo").textContent = err.code === 1 ? "Izin lokasi ditolak — aktifkan di pengaturan browser" : "Sinyal lokasi belum didapat";
+  }, {enableHighAccuracy:true, timeout:15000, maximumAge:10000});
+}
+watchGeo();
+
+/* ---- pilihan peserta & sesi ---- */
+const pesertaBox = $("peserta");
+pesertaBox.className = "choices" + (CONFIG.PESERTA.length === 2 ? " two" : "");
+CONFIG.PESERTA.forEach((nama,i)=>{
+  const b = document.createElement("button");
+  b.className = "choice"; b.dataset.val = nama; b.setAttribute("aria-pressed","false");
+  b.innerHTML = nama + "<small>Peserta " + (i+1) + "</small>";
+  pesertaBox.appendChild(b);
+});
+function pickGroup(box,key){
+  box.addEventListener("click",e=>{
+    const b = e.target.closest(".choice"); if(!b) return;
+    [...box.querySelectorAll(".choice")].forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
+    state[key] = b.dataset.val; refresh();
+  });
+}
+pickGroup(pesertaBox,"nama");
+pickGroup($("sesi"),"sesi");
+
+/* ---- kamera ---- */
+let stream = null;
+async function startCam(){
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1440}},audio:false});
+    $("cam").srcObject = stream;
+    $("camOff").hidden = true; $("camHint").hidden = false;
+    $("btnCam").hidden = true; $("btnShoot").hidden = false;
+  }catch(err){
+    say("Kamera tidak bisa dibuka: " + err.message + ". Halaman harus diakses lewat HTTPS dan izin kamera diaktifkan.");
+  }
+}
+$("btnCam").addEventListener("click",startCam);
+
+function stamp(ctx,w,h){
+  const n = new Date();
+  const barisatas = state.nama ? state.nama + "  ·  " + (state.sesi||"-") : "Presensi Magang";
+  const lines = [
+    fmtTanggal.format(n) + "  " + fmtJam.format(n) + " WIB",
+    state.lat!=null ? "Koordinat " + state.lat.toFixed(6) + ", " + state.lng.toFixed(6) + " (±" + state.acc + " m)" : "Koordinat tidak tersedia",
+    CONFIG.LOKASI + "  ·  " + CONFIG.PROGRAM
+  ];
+  const pad = Math.round(w*0.035);
+  const big = Math.round(w*0.052);
+  const small = Math.round(w*0.030);
+  const boxH = pad*2 + big + lines.length*(small*1.45);
+  ctx.fillStyle = "rgba(14,24,32,.78)";
+  ctx.fillRect(0,h-boxH,w,boxH);
+  ctx.fillStyle = "#D23B32";
+  ctx.fillRect(0,h-boxH,w,Math.max(3,Math.round(w*0.008)));
+  let y = h - boxH + pad + big*0.85;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "700 " + big + "px 'Barlow', sans-serif";
+  ctx.fillText(barisatas, pad, y);
+  ctx.font = "400 " + small + "px 'IBM Plex Mono', monospace";
+  ctx.fillStyle = "#D9E2E7";
+  lines.forEach(t=>{ y += small*1.45; ctx.fillText(t, pad, y); });
+}
+
+function shoot(){
+  const v = $("cam"); if(!v.videoWidth) return;
+  const c = $("canvas"), ctx = c.getContext("2d");
+  const w = Math.min(1080, v.videoWidth);
+  const h = Math.round(v.videoHeight * (w / v.videoWidth));
+  c.width = w; c.height = h;
+  ctx.drawImage(v,0,0,w,h);
+  stamp(ctx,w,h);
+  state.foto = c.toDataURL("image/jpeg",0.82);
+  $("shot").src = state.foto;
+  $("shot").hidden = false; $("cam").hidden = true;
+  $("btnShoot").hidden = true; $("shotRow").hidden = false;
+  refresh();
+}
+$("btnShoot").addEventListener("click",shoot);
+$("btnShoot2").addEventListener("click",()=>{ resetShot(); shoot(); });
+$("btnRetake").addEventListener("click",resetShot);
+function resetShot(){
+  state.foto = null;
+  $("shot").hidden = true; $("cam").hidden = false;
+  $("shotRow").hidden = true; $("btnShoot").hidden = false;
+  refresh();
+}
+
+/* ---- kirim ---- */
+function refresh(){
+  $("btnKirim").disabled = !(state.nama && state.sesi && state.foto);
+}
+function say(msg,ok){
+  $("feedback").innerHTML = '<div class="alert' + (ok?" ok":"") + '">' + msg + '</div>';
+}
+
+const antrean = [];
+$("btnKirim").addEventListener("click",()=>kirim());
+
+async function kirim(ulang){
+  const n = new Date();
+  const data = ulang || {
+    id: "P" + n.getTime(),
+    nama: state.nama,
+    sesi: state.sesi,
+    mentor: CONFIG.MENTOR,
+    program: CONFIG.PROGRAM,
+    lokasiNama: CONFIG.LOKASI,
+    catatan: $("catatan").value.trim(),
+    waktuIso: n.toISOString(),
+    tanggal: fmtTanggal.format(n),
+    jam: fmtJam.format(n),
+    lat: state.lat, lng: state.lng, akurasi: state.acc,
+    mapUrl: state.lat!=null ? "https://www.google.com/maps?q=" + state.lat + "," + state.lng : "",
+    foto: state.foto,
+    status: "pending"
+  };
+  if(!ulang){ antrean.unshift(data); render(); }
+
+  const btn = $("btnKirim");
+  btn.disabled = true; btn.textContent = "Mengirim…";
+  try{
+    if(!CONFIG.ENDPOINT.startsWith("http")) throw new Error("CONFIG.ENDPOINT belum diisi URL Web App Apps Script.");
+    const res = await fetch(CONFIG.ENDPOINT,{
+      method:"POST",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify(data)
+    });
+    const out = await res.json();
+    if(out.status !== "ok") throw new Error(out.message || "Server menolak data.");
+    data.status = "terkirim"; data.fotoUrl = out.fotoUrl || "";
+    say("Presensi " + data.nama + " (" + data.sesi + ") tersimpan di spreadsheet.", true);
+    if(!ulang) bersih();
+  }catch(err){
+    data.status = "pending";
+    say("Gagal mengirim: " + err.message + " Data tersimpan sementara di daftar bawah — tekan Kirim ulang setelah sinyal kembali.");
+  }finally{
+    btn.textContent = "Kirim presensi"; refresh(); render();
+  }
+}
+
+function bersih(){
+  $("catatan").value = "";
+  [...$("sesi").querySelectorAll(".choice")].forEach(x=>x.setAttribute("aria-pressed","false"));
+  [...pesertaBox.querySelectorAll(".choice")].forEach(x=>x.setAttribute("aria-pressed","false"));
+  state.nama = null; state.sesi = null;
+  resetShot();
+}
+
+function render(){
+  const box = $("riwayat");
+  if(!antrean.length){ box.innerHTML = '<div class="empty">Belum ada presensi hari ini.</div>'; return; }
+  box.innerHTML = "";
+  antrean.forEach(d=>{
+    const el = document.createElement("div");
+    el.className = "ticket";
+    el.innerHTML =
+      '<div class="badge' + (d.status==="pending"?" pending":"") + '">' + (d.status==="pending"?"Belum terkirim":"Terkirim") + '</div>' +
+      '<div class="name">' + d.nama + '</div>' +
+      '<div class="k">' + d.sesi + ' · ' + d.jam + ' WIB</div>' +
+      '<div class="cut"></div>' +
+      '<div><span class="k">Tanggal</span> ' + d.tanggal + '</div>' +
+      '<div><span class="k">Koordinat</span> ' + (d.lat!=null ? d.lat.toFixed(5)+", "+d.lng.toFixed(5) : "tidak tersedia") + '</div>' +
+      '<div><span class="k">Mentor</span> ' + d.mentor + '</div>' +
+      (d.catatan ? '<div><span class="k">Catatan</span> ' + d.catatan + '</div>' : "") +
+      (d.fotoUrl ? '<div><span class="k">Foto</span> <a href="' + d.fotoUrl + '" target="_blank" rel="noopener">buka di Drive</a></div>' : "");
+    if(d.status === "pending"){
+      const b = document.createElement("button");
+      b.className = "resend"; b.textContent = "Kirim ulang";
+      b.addEventListener("click",()=>kirim(d));
+      el.appendChild(b);
+    }
+    box.appendChild(el);
+  });
+}
+</script>
+</body>
+</html>
