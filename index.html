@@ -388,7 +388,14 @@ async function kirim(ulang){
       headers:{"Content-Type":"text/plain;charset=utf-8"},
       body: JSON.stringify(data)
     });
-    const out = await res.json();
+    const teks = await res.text();
+    let out;
+    try{
+      out = JSON.parse(teks);
+    }catch(_){
+      const cuplikan = teks.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,120);
+      throw new Error("server membalas bukan JSON (HTTP " + res.status + "). Cuplikan: “" + cuplikan + "”. Biasanya akses Web App belum diset Anyone, atau deployment belum diperbarui.");
+    }
     if(out.status !== "ok") throw new Error(out.message || "Server menolak data.");
     data.status = "terkirim"; data.fotoUrl = out.fotoUrl || "";
     say("Presensi " + data.nama + " (" + data.sesi + ") tersimpan di spreadsheet.", true);
