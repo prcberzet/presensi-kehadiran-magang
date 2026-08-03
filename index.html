@@ -406,8 +406,12 @@ async function kirim(ulang){
       throw new Error("server membalas bukan JSON (HTTP " + res.status + "). Cuplikan: “" + cuplikan + "”. Biasanya akses Web App belum diset Anyone, atau deployment belum diperbarui.");
     }
     if(out.status !== "ok") throw new Error(out.message || "Server menolak data.");
-    data.status = "terkirim"; data.fotoUrl = out.fotoUrl || "";
-    say("Presensi " + data.nama + " (" + data.sesi + ") tersimpan di spreadsheet.", true);
+    data.status = "terkirim"; data.fotoUrl = (out.fotoUrl||"").startsWith("http") ? out.fotoUrl : "";
+    if(out.warning){
+      say("Presensi " + data.nama + " tercatat di spreadsheet, tapi " + out.warning.toLowerCase());
+    }else{
+      say("Presensi " + data.nama + " (" + data.sesi + ") tersimpan di spreadsheet.", true);
+    }
     if(!ulang) bersih();
   }catch(err){
     data.status = "pending";
