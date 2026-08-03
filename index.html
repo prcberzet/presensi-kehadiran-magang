@@ -102,6 +102,12 @@
     position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:10px;
     padding:24px;color:var(--chrome-dim);font-size:14px;
   }
+  .stage .tag{
+    position:absolute;top:10px;left:10px;background:#B5651D;color:#fff;
+    font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.16em;
+    text-transform:uppercase;padding:5px 9px;border-radius:2px;
+  }
+  .stage .tag.sent{background:#4E9A61}
 
   textarea{
     width:100%;background:var(--steel-2);border:1px solid var(--line);border-radius:3px;
@@ -185,7 +191,8 @@
     <span class="label">3 · Foto peserta</span>
     <div class="stage">
       <video id="cam" playsinline muted autoplay></video>
-      <img id="shot" alt="Hasil foto presensi" hidden>
+      <img id="shot" alt="Pratinjau foto presensi" hidden>
+      <div class="tag" id="tagPreview" hidden>Pratinjau — belum terkirim</div>
       <div class="off" id="camOff">
         <div>Kamera belum aktif.</div>
         <div style="font-size:13px">Ketuk tombol di bawah, lalu izinkan akses kamera.</div>
@@ -193,9 +200,9 @@
       <div class="hint" id="camHint" hidden>Tanggal, jam, dan koordinat dicetak otomatis pada foto.</div>
     </div>
     <button class="btn btn-ghost" id="btnCam">Nyalakan kamera</button>
-    <div class="row" id="shotRow" hidden style="margin-top:10px">
+    <div id="shotRow" hidden>
+      <p class="note" style="margin-top:12px">Periksa hasilnya. Foto baru naik ke Drive setelah Bapak menekan <b>Kirim presensi</b>.</p>
       <button class="btn btn-ghost" id="btnRetake">Ulangi foto</button>
-      <button class="btn btn-ghost" id="btnShoot2">Ambil lagi</button>
     </div>
     <button class="btn btn-primary" id="btnShoot" hidden>Ambil foto</button>
   </div>
@@ -225,10 +232,10 @@ const CONFIG = {
   // URL Web App dari Google Apps Script (akhiran /exec)
   ENDPOINT: "https://script.google.com/macros/s/AKfycbzeWCNLSKTNVZY55mlH5atqu8hQ3A-2xt1mWk-clSDIQhEI2d-l9JI6K1retQXSwDrO/exec",
   PROGRAM : "Pelatihan Mencukur — Angkatan 1",
-  MENTOR  : "Nama Mentor",
+  MENTOR  : "Dini Sri Nursanti",
   PERIODE : "2 pekan",
   LOKASI  : "Nama Barbershop",
-  PESERTA : ["Nama Peserta 1", "Nama Peserta 2"]
+  PESERTA : ["Akbar", "Ahmad Aji"]
 };
 /* ============================================================ */
 
@@ -335,16 +342,17 @@ function shoot(){
   state.foto = c.toDataURL("image/jpeg",0.82);
   $("shot").src = state.foto;
   $("shot").hidden = false; $("cam").hidden = true;
+  $("tagPreview").hidden = false; $("camHint").hidden = true;
   $("btnShoot").hidden = true; $("shotRow").hidden = false;
   refresh();
 }
 $("btnShoot").addEventListener("click",shoot);
-$("btnShoot2").addEventListener("click",()=>{ resetShot(); shoot(); });
 $("btnRetake").addEventListener("click",resetShot);
 function resetShot(){
   state.foto = null;
   $("shot").hidden = true; $("cam").hidden = false;
-  $("shotRow").hidden = true; $("btnShoot").hidden = false;
+  $("tagPreview").hidden = true; $("camHint").hidden = !stream;
+  $("shotRow").hidden = true; $("btnShoot").hidden = !stream;
   refresh();
 }
 
