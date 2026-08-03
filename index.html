@@ -215,10 +215,10 @@
 
   <button class="btn btn-primary" id="btnKirim" disabled>Kirim presensi</button>
   <div id="feedback"></div>
-  <p class="note">Data tersimpan ke Spreadsheet dan foto naik ke Google Drive lewat Apps Script. Riwayat di bawah hanya untuk sesi ini — tutup halaman, daftarnya kosong lagi.</p>
+  <p class="note">Data tersimpan ke Spreadsheet dan foto naik ke Google Drive lewat Apps Script. Riwayat di bawah dibaca langsung dari spreadsheet, jadi tetap ada meski halaman ditutup.</p>
 
-  <h2 class="sec">Presensi terkirim</h2>
-  <div id="riwayat"><div class="empty">Belum ada presensi hari ini.</div></div>
+  <h2 class="sec">Riwayat presensi</h2>
+  <div id="riwayat"><div class="empty">Memuat riwayat dari spreadsheet…</div></div>
 
   <footer id="foot">Presensi Magang · Barbershop</footer>
 </div>
@@ -235,7 +235,7 @@ const CONFIG = {
   PROGRAM : "Pelatihan Mencukur — Angkatan 1",
   MENTOR  : "Dini Sri Nursanti",
   PERIODE : "2 pekan",
-  LOKASI  : "Nama Barbershop",
+  LOKASI  : "GK Barbershop",
   PESERTA : ["Akbar", "Ahmad Aji"]
 };
 /* ============================================================ */
@@ -366,6 +366,8 @@ function say(msg,ok){
 }
 
 const antrean = [];
+let riwayatServer = [];
+let memuatRiwayat = true;
 $("btnKirim").addEventListener("click",()=>kirim());
 
 async function kirim(ulang){
@@ -413,6 +415,9 @@ async function kirim(ulang){
       say("Presensi " + data.nama + " (" + data.sesi + ") tersimpan di spreadsheet.", true);
     }
     if(!ulang) bersih();
+    const idx = antrean.indexOf(data);
+    if(idx > -1) antrean.splice(idx,1);
+    muatRiwayat();
   }catch(err){
     data.status = "pending";
     say("Gagal mengirim: " + err.message + " Data tersimpan sementara di daftar bawah — tekan Kirim ulang setelah sinyal kembali.");
@@ -429,23 +434,44 @@ function bersih(){
   resetShot();
 }
 
+async function muatRiwayat(){
+  if(!CONFIG.ENDPOINT.startsWith("http")) { memuatRiwayat = false; render(); return; }
+  try{
+    const res = await fetch(CONFIG.ENDPOINT + "?aksi=riwayat&limit=40");
+    const out = await res.json();
+    if(out.status === "ok") riwayatServer = out.data || [];
+  }catch(_){ /* riwayat gagal dimuat, antrean lokal tetap tampil */ }
+  memuatRiwayat = false;
+  render();
+}
+
+function koordinat(d){
+  const a = Number(d.lat), b = Number(d.lng);
+  return (d.lat!=="" && d.lat!=null && !isNaN(a)) ? a.toFixed(5) + ", " + b.toFixed(5) : "tidak tersedia";
+}
+
 function render(){
   const box = $("riwayat");
-  if(!antrean.length){ box.innerHTML = '<div class="empty">Belum ada presensi hari ini.</div>'; return; }
+  const daftar = antrean.concat(riwayatServer);
+  if(!daftar.length){
+    box.innerHTML = '<div class="empty">' + (memuatRiwayat ? "Memuat riwayat dari spreadsheet…" : "Belum ada presensi tercatat.") + '</div>';
+    return;
+  }
   box.innerHTML = "";
-  antrean.forEach(d=>{
+  daftar.forEach(d=>{
     const el = document.createElement("div");
     el.className = "ticket";
+    const fotoOk = typeof d.fotoUrl === "string" && d.fotoUrl.startsWith("http");
     el.innerHTML =
       '<div class="badge' + (d.status==="pending"?" pending":"") + '">' + (d.status==="pending"?"Belum terkirim":"Terkirim") + '</div>' +
       '<div class="name">' + d.nama + '</div>' +
       '<div class="k">' + d.sesi + ' · ' + d.jam + ' WIB</div>' +
       '<div class="cut"></div>' +
       '<div><span class="k">Tanggal</span> ' + d.tanggal + '</div>' +
-      '<div><span class="k">Koordinat</span> ' + (d.lat!=null ? d.lat.toFixed(5)+", "+d.lng.toFixed(5) : "tidak tersedia") + '</div>' +
-      '<div><span class="k">Mentor</span> ' + d.mentor + '</div>' +
+      '<div><span class="k">Koordinat</span> ' + koordinat(d) + '</div>' +
+      '<div><span class="k">Mentor</span> ' + (d.mentor||"-") + '</div>' +
       (d.catatan ? '<div><span class="k">Catatan</span> ' + d.catatan + '</div>' : "") +
-      (d.fotoUrl ? '<div><span class="k">Foto</span> <a href="' + d.fotoUrl + '" target="_blank" rel="noopener">buka di Drive</a></div>' : "");
+      (fotoOk ? '<div><span class="k">Foto</span> <a href="' + d.fotoUrl + '" target="_blank" rel="noopener">buka di Drive</a></div>' : "");
     if(d.status === "pending"){
       const b = document.createElement("button");
       b.className = "resend"; b.textContent = "Kirim ulang";
@@ -455,6 +481,8 @@ function render(){
     box.appendChild(el);
   });
 }
+
+muatRiwayat();
 </script>
 </body>
 </html>
